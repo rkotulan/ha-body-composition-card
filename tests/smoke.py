@@ -52,6 +52,36 @@ with sync_playwright() as pw:
     fits()
     if preview:
         page.locator("body").screenshot(path=str(root / "docs/mobile-cs.png"))
+    # A sensor can be unknown after a restart. Keep the date of the
+    # last recorded weigh-in, even when today's chart is empty.
+    page.evaluate("""() => {
+      const stale = {...states, 'sensor.alex_weight': {
+        ...states['sensor.alex_weight'], state:'unknown'
+      }};
+      card.hass = {...device, language:'cs', states:stale,
+        async callApi(){return data.map(rows=>rows.slice(0, -2))}};
+    }""")
+    page.locator("[data-reload]").first.click()
+    page.locator("[data-days='1']").click()
+    assert page.locator(".dot").count() == 0
+    assert "73,62" in page.locator(".weight").inner_text()
+    assert "Poslední vážení z historie" in page.locator(".graph .stamp").first.inner_text()
+    assert "%" not in page.locator("[data-entity='sensor.alex_muscle']").inner_text()
+    page.evaluate("""() => {
+      card.hass = {...device, states:{...states,
+        'sensor.alex_weight':{...states['sensor.alex_weight'],state:'unavailable'}
+      }};
+    }""")
+    assert "Last weigh-in from history" in page.locator(".graph .stamp").first.inner_text()
+    page.locator("[data-person='1']").click()
+    assert "157.20" in page.locator(".weight").inner_text()
+    assert "from history" not in page.locator(".graph .stamp").first.inner_text()
+    page.locator("[data-person='0']").click()
+    assert "73.55" in page.locator(".weight").inner_text()
+    page.evaluate("card.hass={...device,language:'cs'}")
+    assert "73,55" in page.locator(".weight").inner_text()
+    assert "z historie" not in page.locator(".graph .stamp").first.inner_text()
+    page.locator("[data-days='7']").click()
     page.locator("[data-person='1']").click()
     assert "157,20" in page.locator(".weight").inner_text()
     assert "lb" in page.locator(".weight").inner_text()

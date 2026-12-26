@@ -6,7 +6,17 @@ A Home Assistant dashboard card for weight history and body composition. Start w
 
 ![Body Composition Card showing fictional readings for four profiles](docs/overview.png)
 
-## Install with HACS
+<!-- ha-marketplace:exclude-start -->
+## Install with Marketplace
+
+[![Open Body Composition Card in Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=rkotulan&repository=ha-body-composition-card&category=plugin)
+
+1. In Home Assistant 2026.11 or later, open **Settings → Marketplace → ⋮ → Custom repositories → Add from link**. Adding a custom repository requires an administrator and a GitHub connection.
+2. Paste `https://github.com/rkotulan/ha-body-composition-card`, select **Add** and open **Body Composition Card**.
+3. Select **Install** and reload the page when prompted. Marketplace registers the dashboard resource automatically.
+4. Edit a dashboard, add **Body Composition Card** and choose a weight sensor for each profile.
+
+### Older installations with HACS
 
 1. Open HACS in Home Assistant and choose **Custom repositories** from the menu.
 2. Add `https://github.com/rkotulan/ha-body-composition-card` as a **Dashboard** repository.
@@ -16,6 +26,8 @@ A Home Assistant dashboard card for weight history and body composition. Start w
 See the [HACS custom repository guide](https://www.hacs.xyz/docs/faq/custom_repositories/). If the card is missing, check your dashboard resources for the JavaScript module `/hacsfiles/ha-body-composition-card/ha-body-composition-card.js`. Register it once.
 
 For manual installation, download [ha-body-composition-card.js](https://github.com/rkotulan/ha-body-composition-card/releases/latest/download/ha-body-composition-card.js) to `/config/www/`. Register `/local/ha-body-composition-card.js` as a JavaScript module and reload the dashboard.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Visual editor
 
@@ -57,6 +69,8 @@ Replace the example IDs with your own. The card reads existing Home Assistant en
 | `ranges` | Optional pairs of lower and upper limits for each composition metric in percent and for visceral fat in the sensor's own units. |
 
 ## Reading the chart
+
+If the sensor has no current weight, the headline shows the most recent valid reading from up to 30 days of history, labeled with its original time. Changing the chart period leaves that headline in place. Historical weight is never used to calculate current percentages.
 
 Point at the chart, touch it, or focus it and use the arrow keys. The change badge compares the first and last readings in the selected period. Click a metric to open its HA details. The latest five readings include the difference from the preceding point.
 

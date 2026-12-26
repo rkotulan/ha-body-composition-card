@@ -50,6 +50,7 @@
   "next": "The next reading will extend the chart.",
   "reload": "Refresh history",
   "last": "Last weigh-in",
+  "recorded": "Last weigh-in from history",
   "recent": "Recent weigh-ins",
   "history": "History",
   "waiting": "Waiting for a reading",

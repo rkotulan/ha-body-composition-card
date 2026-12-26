@@ -6,7 +6,16 @@ Karta pro Home Assistant zobrazuje vývoj hmotnosti a složení těla. Pro zač�
 
 <p><img src="docs/mobile-cs.png" width="330" alt="Česká karta s ukázkovými údaji v tmavém režimu"></p>
 
-## Instalace přes HACS
+## Instalace přes Marketplace
+
+[![Otevřít kartu v Home Assistantu](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=rkotulan&repository=ha-body-composition-card&category=plugin)
+
+1. V Home Assistantu od verze 2026.11 otevři **Nastavení → Marketplace → ⋮ → Vlastní repozitáře → Přidat z odkazu**. Pro přidání potřebuješ oprávnění správce a propojení s GitHubem.
+2. Vlož `https://github.com/rkotulan/ha-body-composition-card`, klikni na **Přidat** a otevři **Body Composition Card**.
+3. Vyber **Nainstalovat** a po výzvě klikni na **Znovu načíst**. Marketplace přidá zdroj automaticky.
+4. V režimu úprav nástěnky přidej **Body Composition Card** a vyber senzor hmotnosti pro každý profil.
+
+### Starší instalace s HACS
 
 1. V nabídce HACS otevři **Vlastní repozitáře** (Custom repositories).
 2. Přidej `https://github.com/rkotulan/ha-body-composition-card` a zvol typ **Dashboard**.
@@ -55,6 +64,8 @@ Nahraď ID vlastními entitami. Pokud máš pouze hmotnost, ostatní senzory vyn
 | `age_entity`, `age` | Senzor se stavem nebo atributem `age` má přednost před ručně zadaným věkem. |
 
 ## Jak číst graf
+
+Pokud senzor nemá aktuální hmotnost, karta zobrazí poslední platné vážení z historie za posledních 30 dní. U hodnoty uvidíš její původ a čas měření. Přepnutí období grafu tento údaj nezmění. K výpočtu aktuálních procent se historická hmotnost nepoužívá.
 
 Klepnutím na bod nebo šipkami v grafu zjistíš hodnotu i čas. Změna vedle hmotnosti porovnává první a poslední měření ve zvoleném období. Pod grafem je až pět posledních záznamů. BMR se porovnává s první dostupnou hodnotou za 14 dní. Kliknutím na hodnotu otevřeš detail entity.
 

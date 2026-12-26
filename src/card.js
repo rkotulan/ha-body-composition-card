@@ -308,18 +308,25 @@ class CompositionCard extends HTMLElement {
     );
     const live =
       positive(value) && Number.isFinite(at) ? { v: value, t: at } : null;
-    const points = history(
+    // The headline is independent of the selected chart period.
+    const readings = history(
       this.raw,
       p,
       source,
       unit,
-      startOfPeriod(now, this.days),
+      startOfPeriod(now, 30),
       now,
       live,
     );
+    const start = startOfPeriod(now, this.days);
+    const points = readings.filter((r) => r.t >= start);
+    // Never use a historical weight to calculate live body composition.
+    const fallback = !positive(numeric(s?.state)) && readings.at(-1);
+    const headline = fallback ? fallback.v : value;
     const change = points.length > 1 ? points.at(-1).v - points[0].v : null;
-    const stamp =
-      !s || s.state === "unavailable"
+    const stamp = fallback
+      ? t.recorded + " · " + this.stamp(fallback.t)
+      : !s || s.state === "unavailable"
         ? t.missing
         : !positive(numeric(s.state))
           ? t.waiting
@@ -357,7 +364,7 @@ class CompositionCard extends HTMLElement {
      : `
  <div class="layout"><article class="graph">
  <div class="top"><h2>${t.weight}</h2><div class="period" role="group" aria-label="${t.days}">${periods.map((d) => `<button data-days="${d}" aria-pressed="${this.days === d}">${d === 1 ? t.today : d + " " + t.dayUnit}</button>`).join("")}</div></div>
- <div class="key"><button class="weight" data-entity="${p.weight}">${this.num(positive(value) ? value : NaN)} <small>${unit}</small></button>
+ <div class="key"><button class="weight" data-entity="${p.weight}">${this.num(positive(headline) ? headline : NaN)} <small>${unit}</small></button>
  ${change === null ? "" : `<span class="pill" title="${t.delta}">${icon(Math.abs(change) < 0.005 ? "trending-neutral" : change > 0 ? "trending-up" : "trending-down")}${this.diff(change)} ${unit}</span>`}</div>
  <div class="stamp">${stamp}</div>${chart(this, points)}
  ${this.error ? `<button class="link" data-reload="1">${t.unavailable} · ${t.retry}</button>` : ""}
