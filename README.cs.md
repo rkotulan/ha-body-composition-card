@@ -1,0 +1,65 @@
+# Body Composition Card
+
+[English](README.md) · [Úplný příklad YAML](docs/example.yaml) · [Licence MIT](LICENSE)
+
+Karta pro Home Assistant zobrazuje vývoj hmotnosti a složení těla. Pro začátek stačí jediný senzor hmotnosti. Další osoby, senzory a barevná pásma přidáš v českém vizuálním editoru.
+
+<p><img src="docs/mobile-cs.png" width="330" alt="Česká karta s ukázkovými údaji v tmavém režimu"></p>
+
+## Instalace přes HACS
+
+1. V nabídce HACS otevři **Vlastní repozitáře** (Custom repositories).
+2. Přidej `https://github.com/rkotulan/ha-body-composition-card` a zvol typ **Dashboard**.
+3. Vyhledej **Body Composition Card**, stáhni ji a obnov stránku.
+4. V režimu úprav nástěnky přidej **Body Composition Card**. Vyber senzor hmotnosti.
+
+Pokud kartu nenajdeš, ověř v nastavení zdrojů nástěnky, že je jako modul JavaScript registrován `/hacsfiles/ha-body-composition-card/ha-body-composition-card.js`. Stačí jedna registrace. Pomoci může [návod HACS](https://www.hacs.xyz/docs/faq/custom_repositories/).
+
+Při ruční instalaci stáhni [ha-body-composition-card.js](https://github.com/rkotulan/ha-body-composition-card/releases/latest/download/ha-body-composition-card.js) do `/config/www/`, přidej modul JavaScript `/local/ha-body-composition-card.js` a obnov stránku.
+
+## Nastavení
+
+- **Nastavení karty** umožňuje změnit nadpis, jazyk, jednotku, výchozí období a senzor poslední synchronizace.
+- V části **Profily** vyplň jméno a vyber barvu. Senzory vyhledáš podle názvu nebo ID. Každá osoba potřebuje vlastní senzor hmotnosti. Další osobu přidáš tlačítkem **Přidat profil**. Šipky mění pořadí.
+- **Volitelné senzory** zahrnují tep, tuk, svaly, vodu, kosti, viscerální tuk, BMR a metabolický věk. Pro srovnání s metabolickým věkem vyplň věk nebo vyber senzor věku.
+- **Vlastní pásma** zobrazí zelený úsek a polohu naměřené hodnoty. U složení těla vyplň procenta, u viscerálního tuku jednotky senzoru. Bez nastavených mezí karta hodnoty nehodnotí. Ukázkové údaje a pásma jsou smyšlené.
+
+## Příklad YAML
+
+```yaml
+type: custom:body-composition-card
+title: Zdraví
+language: auto
+unit: auto
+days: 7
+profiles:
+  - name: Alex
+    weight: sensor.alex_weight
+    measured_at: sensor.alex_time
+    fat: sensor.alex_fat
+    muscle: sensor.alex_muscle
+  - name: Sam
+    weight: sensor.sam_weight
+```
+
+Nahraď ID vlastními entitami. Pokud máš pouze hmotnost, ostatní senzory vynech. [Úplný příklad](docs/example.yaml) obsahuje i nastavení pásem a synchronizace.
+
+| Volba | Možnosti |
+| --- | --- |
+| `language` | `auto` přebírá jazyk HA, `cs` čeština, `en` angličtina |
+| `unit` | `auto`, `kg`, `lb`. Automaticky se gramy převádějí na kilogramy a jednotka st na libry. |
+| `days` | 1 (dnes), 7, 14 nebo 30 kalendářních dní |
+| `measured_at` | Volitelný senzor původního času vážení. Doporučený formát je ISO s časovým pásmem. |
+| `fat`, `muscle`, `water`, `bone` | Hmotnost nebo procenta. Procentní senzor musí mít jednotku %. U hmotnosti se podíl vypočítá z aktuální váhy. |
+| `heart_rate`, `visceral_fat`, `bmr`, `metabolic_age` | Další volitelné číselné senzory |
+| `age_entity`, `age` | Senzor se stavem nebo atributem `age` má přednost před ručně zadaným věkem. |
+
+## Jak číst graf
+
+Klepnutím na bod nebo šipkami v grafu zjistíš hodnotu i čas. Změna vedle hmotnosti porovnává první a poslední měření ve zvoleném období. Pod grafem je až pět posledních záznamů. BMR se porovnává s první dostupnou hodnotou za 14 dní. Kliknutím na hodnotu otevřeš detail entity.
+
+Dostupnost historie závisí na nastavení Recorderu. Bez senzoru času se zobrazují změny hmotnosti v HA. Se senzorem času se opakovaně přijatá stejná měření sloučí podle původního času. Vybírej senzory, které se aktualizují společně. Při zpoždění mezi nimi může být přiřazení nepřesné. Pokud integrace předá jen poslední měření z dávky, kartu nelze použít k obnovení chybějících bodů. Datum bez časového pásma se interpretuje v místním čase prohlížeče.
+
+Karta používá stávající entity HA. Párování a rozpoznávání uživatelů řeší integrace váhy. Přepínání profilů neslouží k řízení přístupu. Na sdílené nástěnce zpřístupni jen údaje, které mají její uživatelé vidět.
+
+Zdrojový kód je pod [licencí MIT](LICENSE). Na snímcích jsou [ikony Pictogrammers](docs/MDI-LICENSE.txt).

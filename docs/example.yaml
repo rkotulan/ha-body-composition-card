@@ -1,0 +1,29 @@
+type: custom:body-composition-card
+title: Body composition
+language: auto
+unit: auto
+days: 14
+sync: sensor.scale_last_sync
+profiles:
+  - name: Alex
+    color: "#008a82"
+    weight: sensor.alex_weight
+    measured_at: sensor.alex_time
+    heart_rate: sensor.alex_pulse
+    fat: sensor.alex_fat
+    muscle: sensor.alex_muscle
+    water: sensor.alex_water
+    bone: sensor.alex_bone
+    visceral_fat: sensor.alex_visceral
+    bmr: sensor.alex_bmr
+    metabolic_age: sensor.alex_metabolic
+    age_entity: sensor.alex_age
+    # Fictional examples for the preview. Use your own device's ranges.
+    ranges:
+      fat: [16, 24]
+      muscle: [66, 76]
+      water: [50, 65]
+      bone: [3, 5]
+      visceral_fat: [0, 6]
+  - name: Sam
+    weight: sensor.sam_weight
