@@ -105,7 +105,7 @@ export function measurementLog(card, rows, labels, stamp, weight, delta, empty) 
     const at = row.t / 1000;
     const text = stamp(row);
     const label = row.excluded ? labels.restorePoint : labels.excludePoint;
-    const control = card.ledger?.editable && Number.isSafeInteger(at)
+    const control = card.ledger?.editable && Number.isSafeInteger(at) && !card.ledger.moved?.includes(at)
       ? `<button class="flag" data-flag="${at}" aria-pressed="${!!row.excluded}" aria-label="${label} · ${text}">${label}</button>`
       : "";
     return `<div class="log${row.excluded ? " omitted" : ""}"><time>${text}${row.excluded ? `<small>${labels.omitted}</small>` : ""}</time><b>${weight(row.v)}</b><span>${diff}</span>${control}</div>`;

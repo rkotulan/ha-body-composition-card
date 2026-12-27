@@ -1,4 +1,7 @@
 {
+  "managed": "Profily z Withings Local",
+  "manualOnly": "Jen ručně nastavené",
+  "automatic": "Doplnit potvrzené profily",
   "title": "Složení těla",
   "excludePoint": "Označit jako chybné",
   "restorePoint": "Vrátit do grafu",

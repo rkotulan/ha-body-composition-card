@@ -1,5 +1,10 @@
 # Body Composition Card
 
+Version 0.3.0 can add confirmed profiles from Withings Local Manager 0.8.0+.
+In the visual editor choose **Withings Local profiles → Include confirmed profiles** or set `managed: withings`.
+The card checks entity read permissions through HA every minute. A manual profile with the same weight entity takes priority.
+Existing weight-only bindings use the manager's measurement timestamps. Add other sensor links manually for those profiles.
+
 [Český návod](README.cs.md) · [Full YAML example](docs/example.yaml) · [MIT](LICENSE)
 
 A Home Assistant dashboard card for weight history and body composition. Start with one weight sensor. Add more people and readings as needed. The visual editor works in English and Czech.

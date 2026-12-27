@@ -39,6 +39,8 @@ def exercise(browser, tag, bundle):
                        [measured_at]:{state:rows[2][2],attributes:{}} },
               callApi:async()=>[],
               callWS:async(msg)=>{
+                if(msg.type.endsWith("/profiles")) return [
+                  {name:"From manager",weight},{name:"Another person",weight:"sensor.other"}];
                 if(msg.entity_id !== weight) throw Error();
                 if ('at' in msg) {
                   if(!editable || window.fail) throw Error();
@@ -83,6 +85,21 @@ def exercise(browser, tag, bundle):
     page.evaluate("older(); mount(true)")
     page.locator("[data-expand]").wait_for()
     assert page.locator(".log").count() == 5
+    if tag == "body-composition-card":
+        page.evaluate("""() => {
+          const c=document.body.firstElementChild;
+          c.setConfig({managed:'withings',profiles:[{name:'Manual',weight:'sensor.test_weight'}]});
+        }""")
+        page.get_by_text("Another person", exact=True).wait_for()
+        assert (
+            page.evaluate("document.body.firstElementChild.config.profiles.length") == 2
+        )
+        assert page.evaluate("document.body.firstElementChild.p.name") == "Manual"
+        page.evaluate("document.body.firstElementChild.setConfig({managed:'withings'})")
+        page.get_by_text("From manager", exact=True).wait_for()
+        page.locator(".log").first.wait_for()
+        page.evaluate("older(); mount(true)")
+        page.locator("[data-expand]").wait_for()
     page.locator("[data-expand]").click()
     assert page.locator(".log").count() == 8
     page.locator(".flag").last.click()
@@ -91,13 +108,19 @@ def exercise(browser, tag, bundle):
     assert page.locator(".log").count() == 5
     assert not errors, errors
     page.close()
-    print("PASS", tag, "history, flags, restore, permissions, failed save and mobile width")
+    print(
+        "PASS",
+        tag,
+        "history, flags, restore, permissions, failed save and mobile width",
+    )
 
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv("TEST_BROWSER"))
     root = Path(__file__).resolve().parents[1]
-    exercise(browser, "body-composition-card", root / "dist/ha-body-composition-card.js")
+    exercise(
+        browser, "body-composition-card", root / "dist/ha-body-composition-card.js"
+    )
     if extra := os.getenv("FAMILY_BUNDLE"):
         exercise(browser, "withings-family-card", extra)
     browser.close()

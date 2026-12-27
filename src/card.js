@@ -128,6 +128,7 @@ class CompositionCard extends HTMLElement {
     this.signature = null;
   }
   setConfig(config) {
+    this.clearProfiles();
     this.original = config;
     this.code = lang(config, this._hass);
     this.config = normalized(config, this.t);
@@ -137,11 +138,14 @@ class CompositionCard extends HTMLElement {
     this.update();
   }
   set hass(hass) {
-    if (this._hass?.user?.id !== hass?.user?.id) this.reset();
+    if (this._hass?.user?.id !== hass?.user?.id) {
+      this.reset();
+      this.clearProfiles();
+    }
     this._hass = hass;
     if (this.config && this.code !== lang(this.config, hass)) {
       this.code = lang(this.config, hass);
-      this.config = normalized(this.original, this.t);
+      this.config = this.members.length ? this.withProfiles(this.members) : normalized(this.original, this.t);
       this.signature = null;
     }
     this.update();
@@ -150,10 +154,51 @@ class CompositionCard extends HTMLElement {
     this.update();
   }
   disconnectedCallback() {
+    this.clearProfiles();
     this.reset();
+  }
+  clearProfiles() {
+    clearTimeout(this.profilesTimer);
+    this.request = null;
+    this.members = [];
+    if (this.original) {
+      this.config = normalized(this.original, this.t);
+      this.who = Math.min(this.who, this.config.profiles.length - 1);
+    }
+  }
+  withProfiles(members) {
+    const manual = (this.original.profiles || []).filter(p => p.weight);
+    const extra = members.filter(m => !manual.some(p => p.weight === m.weight));
+    return normalized({...this.original, profiles:[
+      ...manual, ...extra.map(m => ({...m, fromManager:true}))
+    ]}, this.t);
+  }
+  async syncProfiles() {
+    if (this.original.managed !== "withings" || this.request) return;
+    const request = this.request = {};
+    let members = [];
+    try {
+      members = await this._hass.callWS({type:"withings_local_manager/profiles"});
+      this.withProfiles(members);
+    } catch {
+      members = [];
+    }
+    if (this.request !== request || !this.isConnected) return;
+    this.profilesTimer = setTimeout(() => {
+      this.request = null;
+      this.syncProfiles();
+    }, 60000);
+    if (JSON.stringify(this.members) === JSON.stringify(members)) return;
+    const weight = this.p.weight;
+    this.members = members;
+    this.config = this.withProfiles(members);
+    this.who = Math.max(0, this.config.profiles.findIndex(p => p.weight === weight));
+    this.reset();
+    this.update();
   }
   update() {
     if (!this.isConnected || !this.config || !this._hass) return;
+    this.syncProfiles();
     const p = this.p;
     const signature = String(this._hass.config?.components?.includes("withings_local_manager")) + JSON.stringify(
       [...fields.map((key) => p[key]), this.config.sync].map((id) => {
@@ -199,9 +244,9 @@ class CompositionCard extends HTMLElement {
       "&end_time=" +
       encodeURIComponent(new Date(now).toISOString()) +
       (p.measured_at ? "" : "&skip_initial_state");
-    const ledger = p.measured_at ? fetchLedger(this._hass, p.weight).catch(() => undefined) : null;
+    const ledger = p.measured_at || p.fromManager ? fetchLedger(this._hass, p.weight).catch(() => undefined) : null;
     try {
-      const raw = await this._hass.callApi("GET", url);
+      const raw = p.fromManager && !p.measured_at ? [] : await this._hass.callApi("GET", url);
       if (id !== this.serial) return;
       if (!Array.isArray(raw) || !raw.every(Array.isArray)) throw Error();
       this.raw = raw;
@@ -324,7 +369,8 @@ class CompositionCard extends HTMLElement {
     const live =
       positive(value) && Number.isFinite(at) ? { v: value, t: at } : null;
     // The headline is independent of the selected chart period.
-    const readings = mergeLedger(history(
+    const ledgerOnly = p.fromManager && !p.measured_at && this.ledger;
+    const readings = mergeLedger(ledgerOnly ? [] : history(
       this.raw,
       p,
       source,
@@ -341,7 +387,7 @@ class CompositionCard extends HTMLElement {
     const matching = this.ledger?.rows.find(([epoch, , wall]) =>
       epoch * 1000 === at || timestamp(wall) === at);
     const liveAt = matching ? matching[0] * 1000 : at;
-    const hideLive = this.ledger && (this.ledger.excluded.includes(liveAt / 1000) ||
+    const hideLive = ledgerOnly || this.ledger && (this.ledger.excluded.includes(liveAt / 1000) ||
       (latest && (!live || latest.t > liveAt)));
     const fallback = (hideLive || !positive(numeric(s?.state))) && latest;
     const headline = fallback ? fallback.v : hideLive ? NaN : value;

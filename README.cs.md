@@ -1,5 +1,10 @@
 # Body Composition Card
 
+Od verze 0.3.0 můžeš přidat potvrzené profily ze správce Withings Local Manager 0.8.0 a novějšího.
+V editoru zvol **Profily z Withings Local → Doplnit potvrzené profily** nebo nastav `managed: withings`.
+Karta jednou za minutu načte profily podle oprávnění v HA. Ruční nastavení se stejnou entitou hmotnosti má přednost.
+U starších propojení pouze s hmotností bere karta čas měření ze správce. Ostatní senzory můžeš připojit ručně.
+
 [English](README.md) · [Úplný příklad YAML](docs/example.yaml) · [Licence MIT](LICENSE)
 
 Karta pro Home Assistant zobrazuje vývoj hmotnosti a složení těla. Pro začátek stačí jediný senzor hmotnosti. Další osoby, senzory a barevná pásma přidáš v českém vizuálním editoru.

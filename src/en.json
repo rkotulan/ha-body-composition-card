@@ -1,4 +1,7 @@
 {
+  "managed": "Withings Local profiles",
+  "manualOnly": "Manual profiles only",
+  "automatic": "Include confirmed profiles",
   "title": "Body composition",
   "excludePoint": "Mark as incorrect",
   "restorePoint": "Restore to chart",
