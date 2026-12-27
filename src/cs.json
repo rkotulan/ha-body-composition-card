@@ -1,5 +1,11 @@
 {
   "title": "Složení těla",
+  "excludePoint": "Označit jako chybné",
+  "restorePoint": "Vrátit do grafu",
+  "omitted": "Chybné · mimo graf",
+  "allPoints": "Zobrazit všechna vážení",
+  "less": "Zobrazit posledních pět",
+  "flagError": "Změnu se nepodařilo uložit. Obnov historii a zkus to znovu.",
   "caption": "Název karty",
   "weight": "Hmotnost",
   "measured_at": "Čas vážení",

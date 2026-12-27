@@ -36,11 +36,18 @@ class CompositionCard extends HTMLElement {
       const button = event.target.closest("button");
       if (!button) return;
       const { person, days, entity: id, reload } = button.dataset;
+      if (button.dataset.flag !== undefined)
+        return markReading(this, this._hass, this.p.weight, button);
+      if (button.dataset.expand) {
+        this.expanded = !this.expanded;
+        return this.draw();
+      }
       if (person !== undefined && +person !== this.who) {
         this.who = +person;
         this.reset();
         this.update();
       } else if (days) {
+        this.expanded = false;
         this.days = +days;
         this.draw();
       } else if (reload) this.refresh();
@@ -114,6 +121,8 @@ class CompositionCard extends HTMLElement {
     ++this.serial;
     clearTimeout(this.timer);
     this.raw = [];
+    this.ledger = null;
+    this.expanded = this.flagError = false;
     this.error = false;
     this.busy = false;
     this.signature = null;
@@ -128,6 +137,7 @@ class CompositionCard extends HTMLElement {
     this.update();
   }
   set hass(hass) {
+    if (this._hass?.user?.id !== hass?.user?.id) this.reset();
     this._hass = hass;
     if (this.config && this.code !== lang(this.config, hass)) {
       this.code = lang(this.config, hass);
@@ -145,7 +155,7 @@ class CompositionCard extends HTMLElement {
   update() {
     if (!this.isConnected || !this.config || !this._hass) return;
     const p = this.p;
-    const signature = JSON.stringify(
+    const signature = String(this._hass.config?.components?.includes("withings_local_manager")) + JSON.stringify(
       [...fields.map((key) => p[key]), this.config.sync].map((id) => {
         const s = this.state(id);
         return [
@@ -189,6 +199,7 @@ class CompositionCard extends HTMLElement {
       "&end_time=" +
       encodeURIComponent(new Date(now).toISOString()) +
       (p.measured_at ? "" : "&skip_initial_state");
+    const ledger = p.measured_at ? fetchLedger(this._hass, p.weight).catch(() => undefined) : null;
     try {
       const raw = await this._hass.callApi("GET", url);
       if (id !== this.serial) return;
@@ -198,9 +209,13 @@ class CompositionCard extends HTMLElement {
       if (id !== this.serial) return;
       this.error = true;
     }
+    const saved = await ledger;
+    if (id !== this.serial) return;
+    if (saved !== undefined) this.ledger = saved;
+    else this.error = true;
     this.busy = false;
     this.draw();
-    this.timer = setTimeout(() => this.refresh(), 900000);
+    scheduleHistory(this, this._hass, p.weight);
   }
   metric(key, weight) {
     const p = this.p,
@@ -309,7 +324,7 @@ class CompositionCard extends HTMLElement {
     const live =
       positive(value) && Number.isFinite(at) ? { v: value, t: at } : null;
     // The headline is independent of the selected chart period.
-    const readings = history(
+    const readings = mergeLedger(history(
       this.raw,
       p,
       source,
@@ -317,15 +332,23 @@ class CompositionCard extends HTMLElement {
       startOfPeriod(now, 30),
       now,
       live,
-    );
+    ), this.ledger, (kg) => mass(kg, "kg", unit));
     const start = startOfPeriod(now, this.days);
-    const points = readings.filter((r) => r.t >= start);
+    const visible = readings.filter((r) => r.t >= start);
+    const points = visible.filter((r) => !r.excluded);
     // Never use a historical weight to calculate live body composition.
-    const fallback = !positive(numeric(s?.state)) && readings.at(-1);
-    const headline = fallback ? fallback.v : value;
+    const latest = readings.filter((r) => !r.excluded).at(-1);
+    const matching = this.ledger?.rows.find(([epoch, , wall]) =>
+      epoch * 1000 === at || timestamp(wall) === at);
+    const liveAt = matching ? matching[0] * 1000 : at;
+    const hideLive = this.ledger && (this.ledger.excluded.includes(liveAt / 1000) ||
+      (latest && (!live || latest.t > liveAt)));
+    const fallback = (hideLive || !positive(numeric(s?.state))) && latest;
+    const headline = fallback ? fallback.v : hideLive ? NaN : value;
     const change = points.length > 1 ? points.at(-1).v - points[0].v : null;
     const stamp = fallback
       ? t.recorded + " · " + this.stamp(fallback.t)
+      : hideLive ? t.noRecords
       : !s || s.state === "unavailable"
         ? t.missing
         : !positive(numeric(s.state))
@@ -334,22 +357,17 @@ class CompositionCard extends HTMLElement {
             ? t.unsupported
             : !live
               ? t.missingTime
-              : t.last + " · " + this.stamp(at);
+              : t.last + " · " + this.stamp(liveAt);
     const sync = timestamp(this.state(cfg.sync)?.state);
-    const stats = ["heart_rate", ...parts].filter((k) => p[k]),
-      cards = extras.filter((k) => p[k]);
+    const stats = hideLive ? [] : ["heart_rate", ...parts].filter((k) => p[k]),
+      cards = hideLive ? [] : extras.filter((k) => p[k]);
     const details = `<article class="details"><h2>${p.heart_rate && stats.length > 1 ? t.details : p.heart_rate ? t.heart_rate : t.composition}</h2><div class="stats">${stats.map((k) => this.metric(k, value)).join("")}</div></article>`;
     const log = `<article class="logs"><div class="top"><h2>${t.recent}</h2><button class="link" data-entity="${p.weight}">${t.history} ${icon("chevron-right")}</button></div>
  ${
-   points
-     .slice(-5)
-     .reverse()
-     .map((r, i) => {
-       const prev = points[points.length - i - 2];
-       return `<div class="log"><time>${this.stamp(r.t)}</time><b>${this.num(r.v)} ${unit}</b><span>${prev ? this.diff(r.v - prev.v) + " " + unit : "—"}</span></div>`;
-     })
-     .join("") ||
-   `<p class="stamp">${this.busy ? t.loading : this.error ? t.unavailable : t.noRecords}</p>`
+   measurementLog(this, visible, t,
+       (r) => withSeconds(this.stamp(r.t), r.t, this.ledger),
+     (v) => this.num(v) + " " + unit, (v) => this.diff(v) + " " + unit,
+     `<p class="stamp">${this.busy ? t.loading : this.error ? t.unavailable : t.noRecords}</p>`)
  }</article>`;
     const selected = this.shadowRoot.activeElement?.dataset;
     const scroll = this.shadowRoot.querySelector("nav")?.scrollLeft || 0;

@@ -80,9 +80,15 @@ Use ISO timestamps with an offset for best results. The card also accepts local 
 
 Green indicates the personal ranges you set. No thresholds are included by default. Example ranges and screenshots are fictional. Use the same definitions and units as your device. The card displays current sensor values, so choose sensors updated together for the same person.
 
+## Optional Withings history
+
+Version 0.2.0 can read a [Withings Local Manager 0.6.0 history](https://github.com/rkotulan/ha-withings-local-manager#measurement-history-on-m7). Configure a mapped weight entity and the corresponding `measured_at` sensor. The card merges readings by original time, including multiple measurements in one upload. Other setups continue to use Recorder alone.
+
+Administrators can select **Mark as incorrect** in the list and later **Restore to chart**. An incorrect reading stays visible in the list. The chart, weight changes and headline use the remaining readings. If the latest reading is excluded, its body composition is hidden. Use **Show all weigh-ins** to reach earlier rows in the selected period. The manager stores flags in HA for all viewers, even if an older point originally came from Recorder. No sensor, Recorder row or scale setting is changed.
+
 ## Privacy and development
 
-The card runs in the browser and reads only from the current HA session. Everyone who can view the dashboard and its entities may be able to see all configured profiles. Profile tabs are a display preference, not access control. Use synthetic data when reporting issues.
+The card uses only the current HA session. With a linked manager, marking or restoring a reading saves an exclusion flag in HA. Everyone who can view the dashboard and its entities may be able to see all configured profiles. Use entity permissions to restrict access and synthetic data when reporting issues.
 
 With Node.js 22 or later, run `npm run build` and `npm test`. The distributable is a single JavaScript file with no runtime package dependencies. For the browser test, install Python Playwright and Chromium, then run `python tests/smoke.py`. The test uses simulated HA states.
 

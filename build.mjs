@@ -16,6 +16,7 @@ const lines = [
   "const styles = " + JSON.stringify(read("src/card.css")) + ";",
   "const editorStyles = " + JSON.stringify(read("src/editor.css")) + ";",
   js("core"),
+  js("ledger"),
   js("chart"),
   js("card"),
   js("editor"),

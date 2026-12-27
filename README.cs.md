@@ -73,4 +73,10 @@ Dostupnost historie závisí na nastavení Recorderu. Bez senzoru času se zobra
 
 Karta používá stávající entity HA. Párování a rozpoznávání uživatelů řeší integrace váhy. Přepínání profilů neslouží k řízení přístupu. Na sdílené nástěnce zpřístupni jen údaje, které mají její uživatelé vidět.
 
+## Volitelná historie Withings
+
+Od verze 0.2.0 umí karta připojit [historii z Withings Local Manageru 0.6.0](https://github.com/rkotulan/ha-withings-local-manager/blob/main/README.cs.md). Nastav přiřazený senzor hmotnosti a odpovídající senzor času `measured_at`. Karta sloučí údaje z Recorderu a správce podle původního času. V jednom přenosu tak může přijít více vážení. Bez propojení karta dál používá Recorder.
+
+Správce HA může u řádku vybrat **Označit jako chybné** a později **Vrátit do grafu**. Chybný řádek zůstane v seznamu. Graf, rozdíly i hlavní hodnota počítají jen s platnými váženími. Pokud bylo chybné poslední vážení, karta skryje jeho složení těla. Starší řádky rozbalíš tlačítkem pod seznamem. Označení se uloží v HA pro všechny uživatele i u starších bodů z Recorderu. Původní záznamy, senzory a nastavení váhy se nemění.
+
 Zdrojový kód je pod [licencí MIT](LICENSE). Na snímcích jsou [ikony Pictogrammers](docs/MDI-LICENSE.txt).

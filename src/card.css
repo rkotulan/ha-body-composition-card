@@ -371,6 +371,24 @@ article {
   gap: 12px;
   border-top: 1px solid var(--border);
 }
+.log .flag {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  color: var(--soft);
+}
+.log .flag:hover, .log .flag[aria-pressed=true] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.log.omitted b { text-decoration: line-through; color: var(--soft); }
+.log.omitted small { display:block; color:var(--warning-color,#bb7319); }
+.logs .log:has(.flag) { flex-wrap:wrap; gap:8px; }
+.logs .log:has(.flag) time { min-width:125px; }
+@container (max-width:510px) {
+  .log .flag { flex-basis:100%; }
+}
 .log time {
   flex: 1;
 }
