@@ -1,11 +1,6 @@
 # Body Composition Card
 
-Od verze 0.3.0 můžeš přidat potvrzené profily ze správce Withings Local Manager 0.8.0 a novějšího.
-V editoru zvol **Profily z Withings Local → Doplnit potvrzené profily** nebo nastav `managed: withings`.
-Karta jednou za minutu načte profily podle oprávnění v HA. Ruční nastavení se stejnou entitou hmotnosti má přednost.
-U starších propojení pouze s hmotností bere karta čas měření ze správce. Ostatní senzory můžeš připojit ručně.
-
-[English](README.md) · [Úplný příklad YAML](docs/example.yaml) · [Licence MIT](LICENSE)
+[English](README.md) · [Úplný příklad YAML](docs/example.yaml) · [Přehled změn](CHANGELOG.md) · [Licence MIT](LICENSE)
 
 Karta pro Home Assistant zobrazuje vývoj hmotnosti a složení těla. Pro začátek stačí jediný senzor hmotnosti. Další osoby, senzory a barevná pásma přidáš v českém vizuálním editoru.
 
@@ -37,6 +32,19 @@ Při ruční instalaci stáhni [ha-body-composition-card.js](https://github.com/
 - V části **Profily** vyplň jméno a vyber barvu. Senzory vyhledáš podle názvu nebo ID. Každá osoba potřebuje vlastní senzor hmotnosti. Další osobu přidáš tlačítkem **Přidat profil**. Šipky mění pořadí.
 - **Volitelné senzory** zahrnují tep, tuk, svaly, vodu, kosti, viscerální tuk, BMR a metabolický věk. Pro srovnání s metabolickým věkem vyplň věk nebo vyber senzor věku.
 - **Vlastní pásma** zobrazí zelený úsek a polohu naměřené hodnoty. U složení těla vyplň procenta, u viscerálního tuku jednotky senzoru. Bez nastavených mezí karta hodnoty nehodnotí. Ukázkové údaje a pásma jsou smyšlené.
+
+## Profily z Withings Local Manageru
+
+Karta 0.3.0 umí doplnit potvrzené profily ze [správce](https://github.com/rkotulan/ha-withings-local-manager/blob/main/README.cs.md) od verze 0.8.0. Pro novou instalaci použij správce 0.15.0. V editoru vyber **Profily z Withings Local → Doplnit potvrzené profily** nebo do ruční karty vlož tento YAML.
+
+```yaml
+type: custom:body-composition-card
+managed: withings
+language: auto
+days: 7
+```
+
+Karta jednou za minutu aktualizuje seznam podle oprávnění v HA. Ručně přidaný profil se stejnou entitou hmotnosti má přednost. U starších propojení pouze s hmotností bere karta čas ze správce. Další senzory můžeš připojit ručně.
 
 ## Příklad YAML
 
@@ -80,7 +88,9 @@ Karta používá stávající entity HA. Párování a rozpoznávání uživatel
 
 ## Volitelná historie Withings
 
-Od verze 0.2.0 umí karta připojit [historii z Withings Local Manageru 0.6.0](https://github.com/rkotulan/ha-withings-local-manager/blob/main/README.cs.md). Nastav přiřazený senzor hmotnosti a odpovídající senzor času `measured_at`. Karta sloučí údaje z Recorderu a správce podle původního času. V jednom přenosu tak může přijít více vážení. Bez propojení karta dál používá Recorder.
+Karta sloučí měření z Recorderu a správce podle původního času. V jednom přenosu tak může přijít více vážení. Při ručním nastavení vyber přiřazený senzor hmotnosti a odpovídající čas `measured_at`. Bez propojení karta používá Recorder.
+
+Když po restartu chybí aktuální hmotnost, karta může dohledat i složení těla. Potřebuje záznam správce, odpovídající čas a hmotnost v Recorderu a historii příslušných senzorů. Při nejednoznačné shodě, přesunu nebo vyřazení měření se podrobnosti nedoplní. Zkontroluj, zda Recorder ukládá i čas a senzory složení těla.
 
 Správce HA může u řádku vybrat **Označit jako chybné** a později **Vrátit do grafu**. Chybný řádek zůstane v seznamu. Graf, rozdíly i hlavní hodnota počítají jen s platnými váženími. Pokud bylo chybné poslední vážení, karta skryje jeho složení těla. Starší řádky rozbalíš tlačítkem pod seznamem. Označení se uloží v HA pro všechny uživatele i u starších bodů z Recorderu. Původní záznamy, senzory a nastavení váhy se nemění.
 
