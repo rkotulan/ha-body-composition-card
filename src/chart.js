@@ -55,7 +55,7 @@ function wirePlot(card) {
     plot.querySelector(".active")?.classList.remove("active");
     plot.querySelector('[data-index="' + i + '"]').classList.add("active");
     tooltip.hidden = false;
-    tooltip.innerHTML = `<b>${card.num(p.v)} ${card.unit}</b><br>${card.stamp(p.t)}`;
+    tooltip.innerHTML = `<b>${card.num(p.v)} ${card.unit}</b><br>${withSeconds(card.stamp(p.t), p.t, card.ledger)}`;
     const edge = tooltip.offsetWidth / 2,
       px = (p.x * plot.clientWidth) / 100;
     tooltip.style.left =

@@ -279,7 +279,7 @@ class CompositionEditor extends HTMLElement {
    "days",
    periods.map((d) => [d, d === 1 ? t.today : d + " " + t.dayUnit]),
    c.days || 7,
- )}${this.picker("sync")}</details>
+   )}${select("managed", [["", t.manualOnly], ["withings", t.automatic]], c.managed || "")}${this.picker("sync")}</details>
  <div class="row"><label>${t.profiles}<select aria-label="${t.choose}" data-index="1">${c.profiles.map((x, j) => option(j, x.name || t.profile + " " + (j + 1), j === i)).join("")}</select></label><button type="button" class="add" data-add="1">＋ ${t.add}</button></div>
  <div class="row"><label>${t.name}<input data-field="name" value="${esc(p.name)}" placeholder="${t.profile} ${i + 1}"></label><label class="color">${t.color}<input data-field="color" type="color" value="${color.test(p.color) ? p.color : palette[i % palette.length]}"></label></div>
  <p>${t.sourceHelp}</p>${this.picker("weight")}${this.picker("measured_at")}

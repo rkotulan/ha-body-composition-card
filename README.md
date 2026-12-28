@@ -1,6 +1,6 @@
 # Body Composition Card
 
-[Český návod](README.cs.md) · [Full YAML example](docs/example.yaml) · [MIT](LICENSE)
+[Český návod](README.cs.md) · [Full YAML example](docs/example.yaml) · [Contributing](CONTRIBUTING.md) · [Release notes](CHANGELOG.md) · [MIT](LICENSE)
 
 A Home Assistant dashboard card for weight history and body composition. Start with one weight sensor. Add more people and readings as needed. The visual editor works in English and Czech.
 
@@ -34,6 +34,19 @@ For manual installation, download [ha-body-composition-card.js](https://github.c
 Select a profile, enter its display name and choose a color. Search by entity ID or friendly name. Use **Add profile** to add another person. The arrows reorder profiles. **Optional sensors** controls which panels appear. **Card settings** contains the language, title, display unit, default chart period and optional sync time.
 
 <p><img src="docs/editor.png" alt="Profile editor and sensor selection" width="340"> <img src="docs/mobile-cs.png" alt="Narrow layout in Czech, dark theme" width="270"></p>
+
+## Withings Local Manager profiles
+
+Card 0.3.0 supports confirmed profiles from [Withings Local Manager](https://github.com/rkotulan/ha-withings-local-manager) 0.8.0 or later. Use manager 0.15.0 for a new installation. Select **Withings Local profiles → Include confirmed profiles** in the editor or paste this into a manual card.
+
+```yaml
+type: custom:body-composition-card
+managed: withings
+language: auto
+days: 7
+```
+
+Every minute the card refreshes the list using the viewer's HA permissions. A manual profile with the same weight entity takes priority. Older weight-only bindings use the manager's measurement timestamps. Add other sensor links manually for those profiles.
 
 ## Minimal YAML
 
@@ -74,16 +87,26 @@ If the sensor has no current weight, the headline shows the most recent valid re
 
 Point at the chart, touch it, or focus it and use the arrow keys. The change badge compares the first and last readings in the selected period. Click a metric to open its HA details. The latest five readings include the difference from the preceding point.
 
-The card requests up to 30 days of history for the selected person's weight, measurement time and BMR from HA. The available history depends on Recorder retention. Without a time entity each recorded weight change is a point. With one, keep both sensors updated together. The card pairs them by arrival time and collapses repeated device timestamps. Delayed or missing sensor updates can produce incorrect pairings. A sensor publishing only its latest value cannot recover earlier samples from a batch.
+The card requests up to 30 days of history for the selected person's weight, measurement time and BMR from HA. With a time sensor and the manager installed, the request also includes linked metrics. The available history depends on Recorder retention. Without a time entity each recorded weight change is a point. With one, keep both sensors updated together. The card pairs them by arrival time and collapses repeated device timestamps. Delayed or missing sensor updates can produce incorrect pairings. A sensor publishing only its latest value cannot recover earlier samples from a batch.
 
 Use ISO timestamps with an offset for best results. The card also accepts local timestamps, Unix seconds or milliseconds, and compact UTC timestamps such as `20260319082000`. Local dates use the browser's time zone.
 
 Green indicates the personal ranges you set. No thresholds are included by default. Example ranges and screenshots are fictional. Use the same definitions and units as your device. The card displays current sensor values, so choose sensors updated together for the same person.
 
+## Optional Withings history
+
+The card merges Recorder and manager readings by original time, including multiple measurements in one upload. For manual profiles, configure the mapped weight entity and corresponding `measured_at` sensor. Setups without the manager use Recorder alone.
+
+When the current weight is unavailable after a restart, the card can also recover body metrics. It needs a manager record, matching time and weight in Recorder, and recorded metric states. Ambiguous, reassigned or excluded readings cannot supply a historical snapshot. Include the timestamp and metric sensors in Recorder if you want this feature.
+
+Administrators can select **Mark as incorrect** in the list and later **Restore to chart**. An incorrect reading stays visible in the list. The chart, weight changes and headline use the remaining readings. If the latest reading is excluded, its body composition is hidden. Use **Show all weigh-ins** to reach earlier rows in the selected period. The manager stores flags in HA for all viewers, even if an older point originally came from Recorder. No sensor, Recorder row or scale setting is changed.
+
 ## Privacy and development
 
-The card runs in the browser and reads only from the current HA session. Everyone who can view the dashboard and its entities may be able to see all configured profiles. Profile tabs are a display preference, not access control. Use synthetic data when reporting issues.
+The card uses only the current HA session. With a linked manager, marking or restoring a reading saves an exclusion flag in HA. Everyone who can view the dashboard and its entities may be able to see all configured profiles. Use entity permissions to restrict access and synthetic data when reporting issues.
 
-With Node.js 22 or later, run `npm run build` and `npm test`. The distributable is a single JavaScript file with no runtime package dependencies. For the browser test, install Python Playwright and Chromium, then run `python tests/smoke.py`. The test uses simulated HA states.
+With Node.js 22 or later, run `npm run build` and `npm test`. The distributable is a single JavaScript file with no runtime package dependencies. For the browser test, install Python Playwright and Chromium, then run `python tests/smoke.py` and `python tests/history_smoke.py`. The test uses simulated HA states.
+
+Open feature pull requests into `develop`. A merge into `main` triggers CI and produces downloadable packages. See [Development and releases](CONTRIBUTING.md) for the checks, version tags and manual publication steps.
 
 The source is [MIT licensed](LICENSE). The screenshots show [Material Design Icons by Pictogrammers](docs/MDI-LICENSE.txt). Home Assistant supplies the icons at runtime.

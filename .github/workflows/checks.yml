@@ -1,5 +1,10 @@
 name: Checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [develop, main]
+    tags: ['v*']
+  pull_request:
+    branches: [develop, main]
 permissions:
   contents: read
 jobs:
@@ -22,6 +27,7 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium --only-shell
       - run: python tests/smoke.py
+      - run: python tests/history_smoke.py
   hacs:
     runs-on: ubuntu-latest
     steps:
@@ -31,3 +37,24 @@ jobs:
       - uses: hacs/action@main
         with:
           category: plugin
+  package:
+    needs: [card, hacs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node package.mjs "$RUNNER_TEMP/packages"
+      - name: Verify package checksums
+        working-directory: ${{ runner.temp }}/packages
+        run: sha256sum --check SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        with:
+          name: body-composition-card-${{ github.sha }}
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
+          compression-level: 0
