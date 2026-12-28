@@ -1,6 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fetchLedger, mergeLedger, measurementLog } from "../src/ledger.js";
+import { recordedSnapshot, fetchLedger, mergeLedger, measurementLog } from "../src/ledger.js";
+
+test("a restart restores only metrics from the displayed scale reading", () => {
+  const point = { t: 1800000000000, v: 70 };
+  const at = point.t / 1000;
+  const wall = "2027-01-15 09:00:00";
+  const ledger = { rows: [[at, 70, wall]], excluded: [] };
+  const times = [
+    {t: 1000, s: "unavailable", at: NaN},
+    {t: 9000, s: wall, at: point.t},
+    {t: 20000, s: "unknown", at: NaN},
+  ];
+  const weights = [{t: 8950, kg: 70}, {t: 20000, kg: NaN}];
+  const fields = {
+    muscle: [{t: 9001, value: 47, unit: "kg"}, {t: 20000, value: NaN}],
+    heart_rate: [{t: 8100, value: 65}, {t: 9002, value: NaN}],
+    water: [{t: 800, value: 34}],
+    bmr: [{t: 24000, value: 1740}],
+  };
+  const get = () => recordedSnapshot(ledger, point, times, weights, fields);
+  assert.deepEqual(get(), { muscle: fields.muscle[0] });
+  weights[0].kg = 71;
+  assert.equal(get(), null);
+  weights[0].kg = 70;
+  ledger.excluded = [at];
+  assert.equal(get(), null);
+  ledger.excluded = [];
+  point.corrected = true;
+  assert.equal(get(), null);
+  point.corrected = false;
+  ledger.rows.push([at + 3600, 70, wall]);
+  assert.equal(get(), null);
+  ledger.rows.pop();
+  times[1].s = "unrelated";
+  times[1].at = point.t + 1000;
+  assert.equal(get(), null);
+});
 
 test("a delayed upload replaces a Recorder copy and preserves equal weights", () => {
   const at = 1800000000;

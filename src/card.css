@@ -768,7 +768,9 @@ article {
 }
 ha-card {
   display: block;
-  background: var(--ha-card-background, var(--card-background-color, #fff));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   color: var(--primary-text-color);
   overflow: hidden;
 }

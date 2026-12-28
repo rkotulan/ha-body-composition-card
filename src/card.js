@@ -234,7 +234,9 @@ class CompositionCard extends HTMLElement {
     this.busy = true;
     this.error = false;
     this.draw();
-    const ids = [...new Set([p.weight, p.measured_at, p.bmr].filter(Boolean))];
+    const metrics = p.measured_at && this._hass.config?.components?.includes("withings_local_manager")
+      ? Object.keys(symbols).map((key) => p[key]) : [];
+    const ids = [...new Set([p.weight, p.measured_at, p.bmr, ...metrics].filter(Boolean))];
     const start = startOfPeriod(now, 30);
     const url =
       "history/period/" +
@@ -262,10 +264,29 @@ class CompositionCard extends HTMLElement {
     this.draw();
     scheduleHistory(this, this._hass, p.weight);
   }
-  metric(key, weight) {
+  recordedDetails(point) {
+    const p = this.p;
+    if (!p.measured_at || !this.ledger || !point) return null;
+    const seriesFor = (id) => series(this.raw, id);
+    const unit = this.state(p.weight)?.attributes?.unit_of_measurement;
+    return recordedSnapshot(this.ledger, point,
+      seriesFor(p.measured_at).map(r => ({...r, at: timestamp(r.s)})),
+      seriesFor(p.weight).map(r => ({...r, kg: mass(numeric(r.s), r.unit || unit || "kg", "kg")})),
+      Object.fromEntries(Object.keys(symbols).filter(k => p[k]).map(k =>
+        [k, seriesFor(p[k]).map(r => ({...r, value: numeric(r.s)}))])),
+    );
+  }
+  metricState(key, saved) {
+    const sensor = this.state(this.p[key]);
+    if (!saved) return sensor;
+    return {state: saved[key]?.value, attributes: {
+      unit_of_measurement: saved[key]?.unit || sensor?.attributes?.unit_of_measurement,
+    }};
+  }
+  metric(key, weight, saved) {
     const p = this.p,
       t = this.t,
-      s = this.state(p[key]),
+      s = this.metricState(key, saved),
       n = numeric(s?.state);
     const pulse = key === "heart_rate",
       source =
@@ -288,10 +309,10 @@ class CompositionCard extends HTMLElement {
         : `<span class="fraction"><strong>${ratio}</strong><span>${note}</span></span>${bar}`;
     return `<button class="stat" data-entity="${p[key]}">${badge(key)}<span class="statBody"><span class="row"><span>${t[key]}</span><b>${source === "%" ? percent : this.num(value, pulse ? 0 : 2)} <small>${suffix}</small></b></span>${line}</span></button>`;
   }
-  extra(key, now) {
+  extra(key, now, saved) {
     const p = this.p,
       t = this.t,
-      s = this.state(p[key]),
+      s = this.metricState(key, saved),
       n = numeric(s?.state),
       known = Number.isFinite(n);
     let note = "",
@@ -405,9 +426,10 @@ class CompositionCard extends HTMLElement {
               ? t.missingTime
               : t.last + " · " + this.stamp(liveAt);
     const sync = timestamp(this.state(cfg.sync)?.state);
-    const stats = hideLive ? [] : ["heart_rate", ...parts].filter((k) => p[k]),
-      cards = hideLive ? [] : extras.filter((k) => p[k]);
-    const details = `<article class="details"><h2>${p.heart_rate && stats.length > 1 ? t.details : p.heart_rate ? t.heart_rate : t.composition}</h2><div class="stats">${stats.map((k) => this.metric(k, value)).join("")}</div></article>`;
+    const saved = fallback ? this.recordedDetails(fallback) : null;
+    const stats = hideLive && !saved ? [] : ["heart_rate", ...parts].filter((k) => p[k]),
+      cards = hideLive && !saved ? [] : extras.filter((k) => p[k]);
+    const details = `<article class="details"><h2>${p.heart_rate && stats.length > 1 ? t.details : p.heart_rate ? t.heart_rate : t.composition}</h2><div class="stats">${stats.map((k) => this.metric(k, saved ? headline : value, saved)).join("")}</div></article>`;
     const log = `<article class="logs"><div class="top"><h2>${t.recent}</h2><button class="link" data-entity="${p.weight}">${t.history} ${icon("chevron-right")}</button></div>
  ${
    measurementLog(this, visible, t,
@@ -433,7 +455,7 @@ class CompositionCard extends HTMLElement {
  <div class="stamp">${stamp}</div>${chart(this, points)}
  ${this.error ? `<button class="link" data-reload="1">${t.unavailable} · ${t.retry}</button>` : ""}
  </article>${stats.length ? details : log}</div>
- ${cards.length ? `<section class="metabolism" aria-label="${t.metabolism}">${cards.map((k) => this.extra(k, now)).join("")}</section>` : ""}
+ ${cards.length ? `<section class="metabolism" aria-label="${t.metabolism}">${cards.map((k) => this.extra(k, now, saved)).join("")}</section>` : ""}
  ${Object.keys(p.ranges || {}).some((k) => p[k]) ? `<div class="legend">${icon("information-outline")}${t.legend}</div>` : ""}
  ${stats.length ? log : ""}`
  }

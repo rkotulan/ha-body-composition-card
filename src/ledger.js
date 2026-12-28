@@ -17,6 +17,35 @@ export function mergeLedger(records, ledger, convert = (v) => v) {
     .sort((a, b) => a.t - b.t);
 }
 
+// Match a complete Recorder state to the selected scale reading, even after
+// a reboot clears live sensors. HA only records changes, so an unchanged
+// field can predate the clock update. An unknown state ends its validity.
+export function recordedSnapshot(ledger, point, times, weights, fields) {
+  if (!point || point.excluded || point.corrected || !ledger) return null;
+  const at = point.t / 1000;
+  if (ledger.excluded.includes(at) || ledger.moved?.includes(at)) return null;
+  const source = ledger.rows.find(([epoch]) => epoch === at);
+  if (!source) return null;
+  const clock = times.findLast((row) => row.s === source[2] || row.at === point.t);
+  if (!clock) return null;
+  if (clock.s === source[2] && ledger.rows.some(([other, , wall]) =>
+    other !== at && wall === source[2])) return null;
+  // Do not mix two closely spaced transfers or cross a restart boundary.
+  const next = times.find((row) => row.t > clock.t);
+  if (next && next.t <= clock.t + 1800 && Number.isFinite(next.at)) return null;
+  const reset = times.findLast((row) => row.t < clock.t && !Number.isFinite(row.at));
+  const end = Math.min(clock.t + 1800, next ? next.t - 1 : Infinity);
+  const last = (rows) => rows.findLast((row) => (!reset || row.t > reset.t) && row.t <= end);
+  const kg = last(weights)?.kg;
+  if (!Number.isFinite(kg) || Math.abs(kg - source[1]) > 0.0051) return null;
+  const result = {};
+  for (const [key, rows] of Object.entries(fields)) {
+    const row = last(rows);
+    if (row && Number.isFinite(row.value)) result[key] = row;
+  }
+  return Object.keys(result).length ? result : null;
+}
+
 export async function fetchLedger(hass, entity, edit = {}) {
   if (!hass.callWS || !hass.config?.components?.includes("withings_local_manager"))
     return null;
