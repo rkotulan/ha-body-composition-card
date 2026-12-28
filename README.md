@@ -1,6 +1,6 @@
 # Body Composition Card
 
-[Český návod](README.cs.md) · [Full YAML example](docs/example.yaml) · [Release notes](CHANGELOG.md) · [MIT](LICENSE)
+[Český návod](README.cs.md) · [Full YAML example](docs/example.yaml) · [Contributing](CONTRIBUTING.md) · [Release notes](CHANGELOG.md) · [MIT](LICENSE)
 
 A Home Assistant dashboard card for weight history and body composition. Start with one weight sensor. Add more people and readings as needed. The visual editor works in English and Czech.
 
@@ -107,8 +107,6 @@ The card uses only the current HA session. With a linked manager, marking or res
 
 With Node.js 22 or later, run `npm run build` and `npm test`. The distributable is a single JavaScript file with no runtime package dependencies. For the browser test, install Python Playwright and Chromium, then run `python tests/smoke.py` and `python tests/history_smoke.py`. The test uses simulated HA states.
 
-Use `develop` for ongoing work and open a pull request into `main` when ready. **Checks** runs tests and verifies the packages on pushes to either branch and on pull requests targeting them.
-
-After a successful push to `main` (including a merge) or a matching version tag, the workflow uploads `body-composition-card-<commit>` with the verified `ha-body-composition-card.js` and `SHA256SUMS.txt`. Run `node package.mjs <new-directory>` to reproduce the files from the current commit. For a release, attach the JavaScript file from the matching `v` tag artifact under its original name. Publication is a separate step.
+Open feature pull requests into `develop`. A merge into `main` triggers CI and produces downloadable packages. See [Development and releases](CONTRIBUTING.md) for the checks, version tags and manual publication steps.
 
 The source is [MIT licensed](LICENSE). The screenshots show [Material Design Icons by Pictogrammers](docs/MDI-LICENSE.txt). Home Assistant supplies the icons at runtime.

@@ -1,6 +1,6 @@
 # Body Composition Card
 
-[English](README.md) · [Úplný příklad YAML](docs/example.yaml) · [Přehled změn](CHANGELOG.md) · [Licence MIT](LICENSE)
+[English](README.md) · [Úplný příklad YAML](docs/example.yaml) · [Vývoj a vydávání verzí](CONTRIBUTING.cs.md) · [Přehled změn](CHANGELOG.md) · [Licence MIT](LICENSE)
 
 Karta pro Home Assistant zobrazuje vývoj hmotnosti a složení těla. Pro začátek stačí jediný senzor hmotnosti. Další osoby, senzory a barevná pásma přidáš v českém vizuálním editoru.
 
